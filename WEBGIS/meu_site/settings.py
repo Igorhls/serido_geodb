@@ -16,17 +16,42 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Carrega variáveis do arquivo WEBGIS/.env caso exista (sem depender de pacotes extras)
+_env_file = BASE_DIR / '.env'
+if _env_file.exists():
+    for _raw_line in _env_file.read_text(encoding='utf-8').splitlines():
+        _line = _raw_line.strip()
+        if not _line or _line.startswith('#') or '=' not in _line:
+            continue
+        _key, _val = _line.split('=', 1)
+        _key = _key.strip()
+        _val = _val.strip().strip('"').strip("'")
+        os.environ.setdefault(_key, _val)
+
 
 # Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
+# See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-e11q8m%(4hm4@hfe6jv#v-t_s*&+yvz1u4rlgux#7n-f-ka7n1'
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-e11q8m%(4hm4@hfe6jv#v-t_s*&+yvz1u4rlgux#7n-f-ka7n1',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 'yes')
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,bdgserido.duckdns.org,177.7.52.70').split(',')
+    if h.strip()
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get('CSRF_TRUSTED_ORIGINS', 'https://bdgserido.duckdns.org').split(',')
+    if o.strip()
+]
 
 
 # Application definition
@@ -78,12 +103,13 @@ WSGI_APPLICATION = 'meu_site.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.contrib.gis.db.backends.postgis',
-        'NAME': os.environ.get('POSTGRES_DB', 'serido_renovavel'),
-        'USER': os.environ.get('POSTGRES_USER'),
-        'PASSWORD': os.environ.get('POSTGRES_PASSWORD'),
-        'HOST': 'postgis', # O Docker entende que "postgis" é o outro container!
-        'PORT': '5432',
+        'ENGINE': os.environ.get('DB_ENGINE', 'django.contrib.gis.db.backends.postgis'),
+        'NAME': os.environ.get('DB_NAME') or os.environ.get('POSTGRES_DB', 'serido_renovavel'),
+        'USER': os.environ.get('DB_USER') or os.environ.get('POSTGRES_USER'),
+        'PASSWORD': os.environ.get('DB_PASSWORD') or os.environ.get('POSTGRES_PASSWORD'),
+        'HOST': os.environ.get('DB_HOST', 'postgis'),
+        'PORT': os.environ.get('DB_PORT', '5432'),
+        'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '60')),
     }
 }
 
@@ -123,6 +149,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Adicione estas linhas:
 STATICFILES_DIRS = [

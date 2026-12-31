@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+
+# Ambiente & Segredos
+.env
+WEBGIS/.env
+PostGIS/.env
+
+# Django build/static
+WEBGIS/staticfiles/
+*.sqlite3
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
